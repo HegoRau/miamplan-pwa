@@ -15,6 +15,7 @@
   - Gestion du stock déjà présent à la maison : réduction rapide des quantités (`-` / `+` ou saisie exacte) et masquage en un geste (« Déjà à la maison ») avec section pliable pour restaurer un article.
   - Ajout manuel d'articles hors recettes (café, essuie-tout, etc.) avec quantité, unité et rayon optionnels.
   - Suivi d'avancement en temps réel dans le caddie.
+- **Synchronisation temps réel (2 téléphones) :** Connexion instantanée entre un iPhone et un Google Pixel via un simple **Code foyer** ou lien de partage (propulsé par Supabase + Realtime Broadcast). Fonctionne en mode **offline-first** : les modifications faites hors-ligne en magasin sont sauvegardées localement et envoyées automatiquement dès le retour du réseau.
 - **100 % Hors-ligne & Sauvegarde JSON :** Données persistées dans le `localStorage` du téléphone, avec **Export / Import JSON** depuis le menu Paramètres (engrenage en haut à droite).
 
 ---

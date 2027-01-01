@@ -2,6 +2,13 @@
   'use strict';
 
   const STORAGE_KEY = 'miamplan_pwa_state_v1';
+  const SYNC_STORAGE_KEY = 'miamplan_pwa_sync_v1';
+  const SUPABASE_URL = 'https://epdgeniykfxnwqrmvchl.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_u9HauqBFyvnJbZXUvlbG_Q_yjPwD5jk';
+  const SUPABASE_SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js';
+  const SYNC_CODE_REGEX = /^MIAM-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
+  const SYNC_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const TAB_INSTANCE_ID = `tab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
   const UNITS = [
     'g',
@@ -73,7 +80,10 @@
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
     upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>',
-    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>'
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>',
+    cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>'
   };
 
   function uid(prefix = 'id') {
@@ -159,57 +169,119 @@
     ];
   }
 
-  function getInitialState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.recipes) && parsed.plan) {
-          // Ensure every day exists
-          const plan = createEmptyPlan();
-          DAYS.forEach((d) => {
-            if (parsed.plan[d.key]) {
-              plan[d.key] = {
-                midi: parsed.plan[d.key].midi || null,
-                soir: parsed.plan[d.key].soir || null
-              };
-            }
-          });
-          return {
-            version: 1,
-            recipes: parsed.recipes,
-            plan,
-            adjustments: parsed.adjustments || {},
-            manualItems: Array.isArray(parsed.manualItems) ? parsed.manualItems : []
-          };
-        }
-      }
-    } catch (err) {
-      console.error('Erreur chargement localStorage:', err);
+  function normalizeState(parsed) {
+    if (!parsed || !Array.isArray(parsed.recipes) || !parsed.plan || typeof parsed.plan !== 'object') {
+      return null;
     }
+    const plan = createEmptyPlan();
+    DAYS.forEach((d) => {
+      if (parsed.plan[d.key]) {
+        plan[d.key] = {
+          midi: parsed.plan[d.key].midi || null,
+          soir: parsed.plan[d.key].soir || null
+        };
+      }
+    });
+    return {
+      version: 1,
+      recipes: parsed.recipes,
+      plan,
+      adjustments: parsed.adjustments && typeof parsed.adjustments === 'object' ? parsed.adjustments : {},
+      manualItems: Array.isArray(parsed.manualItems) ? parsed.manualItems : []
+    };
+  }
 
-    // First launch: prefill with 4 realistic recipes + 2 planned meals so user sees everything in action right away
+  function createDemoState() {
     const plan = createEmptyPlan();
     plan.lundi.soir = { recipeId: 'rec_demo_1', multiplier: 1 };
     plan.mardi.soir = { recipeId: 'rec_demo_3', multiplier: 1 };
-
-    const freshState = {
+    return {
       version: 1,
       recipes: getDemoRecipes(),
       plan,
       adjustments: {},
       manualItems: []
     };
-    saveState(freshState);
+  }
+
+  function loadSyncMeta() {
+    try {
+      const raw = localStorage.getItem(SYNC_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            syncCode: typeof parsed.syncCode === 'string' && SYNC_CODE_REGEX.test(parsed.syncCode) ? parsed.syncCode : null,
+            deviceId: typeof parsed.deviceId === 'string' && parsed.deviceId ? parsed.deviceId : uid('dev'),
+            revision: Number(parsed.revision) || 0,
+            dirty: Boolean(parsed.dirty),
+            lastSyncedAt: typeof parsed.lastSyncedAt === 'string' ? parsed.lastSyncedAt : null
+          };
+        }
+      }
+    } catch (err) {
+      console.error('Erreur chargement config sync:', err);
+    }
+    const fresh = {
+      syncCode: null,
+      deviceId: uid('dev'),
+      revision: 0,
+      dirty: false,
+      lastSyncedAt: null
+    };
+    saveSyncMeta(fresh);
+    return fresh;
+  }
+
+  function saveSyncMeta(meta) {
+    try {
+      localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(meta));
+    } catch (err) {
+      console.error('Erreur sauvegarde config sync:', err);
+    }
+  }
+
+  function getInitialState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const normalized = normalizeState(JSON.parse(raw));
+        if (normalized) return normalized;
+      }
+    } catch (err) {
+      console.error('Erreur chargement localStorage:', err);
+    }
+
+    // First launch: prefill with 4 realistic recipes + 2 planned meals so user sees everything in action right away
+    const freshState = createDemoState();
+    saveState(freshState, { skipSync: true });
     return freshState;
   }
 
-  function saveState(nextState) {
+  let syncMeta = loadSyncMeta();
+  const syncRuntime = {
+    status: syncMeta.syncCode ? 'connecting' : 'disconnected',
+    errorMessage: '',
+    client: null,
+    channel: null,
+    sdkPromise: null,
+    pushTimer: null,
+    pushing: false,
+    pendingPush: false
+  };
+
+  function saveState(nextState, options = {}) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
     } catch (err) {
       console.error('Erreur sauvegarde localStorage:', err);
       showToast('Impossible de sauvegarder (stockage plein).');
+      return;
+    }
+    if (!options.skipSync && syncMeta && syncMeta.syncCode) {
+      syncMeta.dirty = true;
+      saveSyncMeta(syncMeta);
+      scheduleCloudPush();
     }
   }
 
@@ -226,13 +298,16 @@
     quickAddUnit: 'pièce(s)',
     quickAddAisle: 'Autre',
     showQuickAddOptions: false,
-    deferredInstallPrompt: null
+    deferredInstallPrompt: null,
+    openModalType: null
   };
 
   // DOM References
   const mainEl = document.getElementById('main-content');
   const modalRoot = document.getElementById('modal-root');
   const toastRoot = document.getElementById('toast-root');
+  const btnOpenSync = document.getElementById('btn-open-sync');
+  const syncStatusLabel = document.getElementById('sync-status-label');
   const headerSubtitle = document.getElementById('header-subtitle');
   const badgeRecipes = document.getElementById('badge-recipes');
   const badgePlanning = document.getElementById('badge-planning');
@@ -918,13 +993,15 @@
   // =========================================================
   // MODALS
   // =========================================================
-  function openModal(html) {
+  function openModal(html, modalType = null) {
+    ui.openModalType = modalType;
     modalRoot.innerHTML = `<div class="modal-sheet">${html}</div>`;
     modalRoot.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
   }
 
   function closeModal() {
+    ui.openModalType = null;
     modalRoot.classList.add('hidden');
     modalRoot.innerHTML = '';
     document.body.style.overflow = '';
@@ -1430,6 +1507,16 @@
       </div>
       <div class="modal-body">
         <div class="settings-section">
+          <h4>Synchronisation temps réel (2 téléphones)</h4>
+          <p>${syncMeta.syncCode
+            ? `Connecté au foyer <strong>${esc(syncMeta.syncCode)}</strong>. Toutes vos modifications sont partagées en direct entre vos appareils.`
+            : 'Connectez votre iPhone et votre Google Pixel avec un simple Code foyer pour synchroniser recettes, planning et courses en direct.'}</p>
+          <button type="button" class="btn ${syncMeta.syncCode ? 'btn-soft' : 'btn-primary'} btn-sm btn-full" id="btn-settings-open-sync">
+            ${ICONS.cloud} ${syncMeta.syncCode ? 'Gérer la synchronisation foyer' : 'Activer la synchronisation foyer'}
+          </button>
+        </div>
+
+        <div class="settings-section">
           <h4>Sauvegarde &amp; Transfert (JSON)</h4>
           <p>Toutes vos données sont stockées localement sur votre appareil. Exportez un fichier JSON pour sauvegarder vos recettes ou les transférer sur un autre téléphone.</p>
           <div class="form-row-2">
@@ -1457,6 +1544,10 @@
         <button type="button" class="btn btn-secondary" data-close-modal>Fermer</button>
       </div>
     `);
+
+    document.getElementById('btn-settings-open-sync').addEventListener('click', () => {
+      openSyncModal();
+    });
 
     document.getElementById('btn-export-json').addEventListener('click', () => {
       const today = new Date().toISOString().slice(0, 10);
@@ -1489,8 +1580,8 @@
         confirmLabel: 'Restaurer',
         danger: true,
         onConfirm: () => {
-          localStorage.removeItem(STORAGE_KEY);
-          state = getInitialState();
+          state = createDemoState();
+          saveState(state);
           render();
           showToast('Données d\'exemple restaurées.');
         }
@@ -1506,30 +1597,16 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!parsed || !Array.isArray(parsed.recipes) || !parsed.plan || typeof parsed.plan !== 'object') {
+        const normalized = normalizeState(parsed);
+        if (!normalized) {
           throw new Error('Format invalide');
         }
         openConfirmModal({
           title: 'Importer cette sauvegarde ?',
-          message: `Ce fichier contient ${parsed.recipes.length} recette(s). L'import remplacera vos données actuelles.`,
+          message: `Ce fichier contient ${normalized.recipes.length} recette(s). L'import remplacera vos données actuelles.`,
           confirmLabel: 'Importer',
           onConfirm: () => {
-            const plan = createEmptyPlan();
-            DAYS.forEach((d) => {
-              if (parsed.plan[d.key]) {
-                plan[d.key] = {
-                  midi: parsed.plan[d.key].midi || null,
-                  soir: parsed.plan[d.key].soir || null
-                };
-              }
-            });
-            state = {
-              version: 1,
-              recipes: parsed.recipes,
-              plan,
-              adjustments: parsed.adjustments || {},
-              manualItems: Array.isArray(parsed.manualItems) ? parsed.manualItems : []
-            };
+            state = normalized;
             saveState(state);
             render();
             showToast('Données importées avec succès !');
@@ -1811,6 +1888,695 @@
     });
   }
 
+  // =========================================================
+  // REALTIME HOUSEHOLD SYNC (SUPABASE OFFLINE-FIRST)
+  // =========================================================
+  function generateSyncCode() {
+    const bytes = new Uint8Array(12);
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = Math.floor(Math.random() * 256);
+      }
+    }
+    let chars = '';
+    for (let i = 0; i < 12; i++) {
+      chars += SYNC_ALPHABET[bytes[i] % SYNC_ALPHABET.length];
+    }
+    return `MIAM-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+  }
+
+  function normalizeSyncCode(raw) {
+    return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  }
+
+  function buildShareLink(code) {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    return `${base}?sync=${encodeURIComponent(code)}`;
+  }
+
+  function formatSyncTime(iso) {
+    if (!iso) return 'Jamais';
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return 'À l\'instant';
+      return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return 'À l\'instant';
+    }
+  }
+
+  function updateSyncPill() {
+    if (!btnOpenSync || !syncStatusLabel) return;
+    btnOpenSync.classList.remove('is-connected', 'is-syncing', 'is-offline', 'is-error');
+
+    if (!syncMeta.syncCode) {
+      syncStatusLabel.textContent = 'Sync';
+      btnOpenSync.title = 'Activer la synchronisation foyer';
+      return;
+    }
+
+    if (syncRuntime.status === 'connected') {
+      btnOpenSync.classList.add('is-connected');
+      syncStatusLabel.textContent = 'Direct';
+      btnOpenSync.title = `Synchronisé en direct (${syncMeta.syncCode})`;
+    } else if (syncRuntime.status === 'connecting' || syncRuntime.status === 'syncing') {
+      btnOpenSync.classList.add('is-syncing');
+      syncStatusLabel.textContent = 'Synchro…';
+      btnOpenSync.title = 'Synchronisation en cours…';
+    } else if (syncRuntime.status === 'offline') {
+      btnOpenSync.classList.add('is-offline');
+      syncStatusLabel.textContent = 'Hors-ligne';
+      btnOpenSync.title = 'Hors-ligne — vos modifications seront envoyées dès le retour du réseau';
+    } else if (syncRuntime.status === 'error') {
+      btnOpenSync.classList.add('is-error');
+      syncStatusLabel.textContent = 'Sync !';
+      btnOpenSync.title = syncRuntime.errorMessage || 'Erreur de synchronisation';
+    } else {
+      syncStatusLabel.textContent = 'Sync';
+    }
+  }
+
+  function setSyncStatus(nextStatus, errorMessage = '') {
+    syncRuntime.status = nextStatus;
+    syncRuntime.errorMessage = errorMessage;
+    updateSyncPill();
+    if (ui.openModalType === 'sync') {
+      const banner = document.getElementById('sync-modal-status-banner');
+      if (banner) {
+        updateSyncBannerElement(banner);
+      }
+    }
+  }
+
+  function updateSyncBannerElement(banner) {
+    banner.classList.remove('is-offline', 'is-error');
+    if (syncRuntime.status === 'connected') {
+      banner.textContent = `Connecté en temps réel • Dernière synchro : ${formatSyncTime(syncMeta.lastSyncedAt)}`;
+    } else if (syncRuntime.status === 'syncing' || syncRuntime.status === 'connecting') {
+      banner.textContent = 'Synchronisation en cours avec le foyer…';
+    } else if (syncRuntime.status === 'offline') {
+      banner.classList.add('is-offline');
+      banner.textContent = syncMeta.dirty
+        ? 'Hors-ligne — modifications enregistrées localement et en attente d\'envoi.'
+        : 'Hors-ligne — reconnexion automatique dès le retour du réseau.';
+    } else if (syncRuntime.status === 'error') {
+      banner.classList.add('is-error');
+      banner.textContent = syncRuntime.errorMessage || 'Erreur de synchronisation. Réessayez dans un instant.';
+    } else {
+      banner.textContent = 'Synchronisation prête.';
+    }
+  }
+
+  function loadSupabaseSdk() {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      return Promise.resolve(window.supabase);
+    }
+    if (syncRuntime.sdkPromise) return syncRuntime.sdkPromise;
+
+    syncRuntime.sdkPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = SUPABASE_SDK_URL;
+      script.async = true;
+      const timer = setTimeout(() => {
+        syncRuntime.sdkPromise = null;
+        reject(new Error('Délai de chargement dépassé (hors-ligne)'));
+      }, 10000);
+      script.onload = () => {
+        clearTimeout(timer);
+        if (window.supabase && typeof window.supabase.createClient === 'function') {
+          resolve(window.supabase);
+        } else {
+          syncRuntime.sdkPromise = null;
+          reject(new Error('SDK Supabase indisponible'));
+        }
+      };
+      script.onerror = () => {
+        clearTimeout(timer);
+        syncRuntime.sdkPromise = null;
+        reject(new Error('Impossible de charger la synchronisation (hors-ligne)'));
+      };
+      document.head.appendChild(script);
+    });
+
+    return syncRuntime.sdkPromise;
+  }
+
+  async function ensureSupabaseClient(syncCode) {
+    const sdk = await loadSupabaseSdk();
+    if (syncRuntime.client && syncRuntime.clientCode === syncCode) {
+      return syncRuntime.client;
+    }
+    await teardownRealtimeChannel();
+    const client = sdk.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      global: {
+        headers: { 'x-sync-code': syncCode }
+      },
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false
+      }
+    });
+    syncRuntime.client = client;
+    syncRuntime.clientCode = syncCode;
+    return client;
+  }
+
+  async function teardownRealtimeChannel() {
+    if (syncRuntime.channel && syncRuntime.client) {
+      try {
+        await syncRuntime.client.removeChannel(syncRuntime.channel);
+      } catch (err) {
+        console.warn('Nettoyage canal Realtime:', err);
+      }
+    }
+    syncRuntime.channel = null;
+  }
+
+  function applyRemoteState(remoteState, remoteRevision, remoteUpdatedAt) {
+    const normalized = normalizeState(remoteState);
+    if (!normalized) return;
+    state = normalized;
+    saveState(state, { skipSync: true });
+    syncMeta.revision = Math.max(Number(remoteRevision) || 0, syncMeta.revision || 0);
+    syncMeta.dirty = false;
+    syncMeta.lastSyncedAt = remoteUpdatedAt || new Date().toISOString();
+    saveSyncMeta(syncMeta);
+    setSyncStatus('connected');
+    render();
+  }
+
+  async function subscribeHouseholdChannel(syncCode) {
+    const client = await ensureSupabaseClient(syncCode);
+    await teardownRealtimeChannel();
+
+    const channel = client
+      .channel(`miamplan-foyer:${syncCode}`, {
+        config: {
+          broadcast: { self: false, ack: false }
+        }
+      })
+      .on('broadcast', { event: 'state_sync' }, ({ payload }) => {
+        if (!payload || payload.updated_by === TAB_INSTANCE_ID) return;
+        const incomingRev = Number(payload.revision) || 0;
+        if (incomingRev > (syncMeta.revision || 0) || (!syncMeta.dirty && incomingRev >= (syncMeta.revision || 0))) {
+          if (payload.state) {
+            applyRemoteState(payload.state, incomingRev, payload.updated_at);
+          } else {
+            reconcileWithCloud();
+          }
+        }
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          if (syncMeta.dirty) {
+            pushLocalStateNow();
+          } else {
+            setSyncStatus('connected');
+          }
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setSyncStatus('offline');
+        }
+      });
+
+    syncRuntime.channel = channel;
+  }
+
+  function scheduleCloudPush() {
+    if (!syncMeta.syncCode) return;
+    clearTimeout(syncRuntime.pushTimer);
+    if (!navigator.onLine) {
+      setSyncStatus('offline');
+      return;
+    }
+    setSyncStatus('syncing');
+    syncRuntime.pushTimer = setTimeout(() => {
+      pushLocalStateNow();
+    }, 220);
+  }
+
+  async function pushLocalStateNow(forceRevision = null) {
+    if (!syncMeta.syncCode) return false;
+    if (!navigator.onLine) {
+      setSyncStatus('offline');
+      return false;
+    }
+    if (syncRuntime.pushing) {
+      syncRuntime.pendingPush = true;
+      return false;
+    }
+
+    syncRuntime.pushing = true;
+    setSyncStatus('syncing');
+
+    try {
+      const client = await ensureSupabaseClient(syncMeta.syncCode);
+      const nextRev = forceRevision !== null ? forceRevision : (Number(syncMeta.revision) || 0) + 1;
+      const nowIso = new Date().toISOString();
+
+      const { error } = await client
+        .from('households')
+        .upsert(
+          {
+            sync_code: syncMeta.syncCode,
+            state,
+            revision: nextRev,
+            updated_by: TAB_INSTANCE_ID
+          },
+          { onConflict: 'sync_code' }
+        );
+
+      if (error) throw error;
+
+      syncMeta.revision = nextRev;
+      syncMeta.dirty = false;
+      syncMeta.lastSyncedAt = nowIso;
+      saveSyncMeta(syncMeta);
+
+      if (syncRuntime.channel) {
+        try {
+          await syncRuntime.channel.send({
+            type: 'broadcast',
+            event: 'state_sync',
+            payload: {
+              revision: nextRev,
+              updated_by: TAB_INSTANCE_ID,
+              updated_at: nowIso,
+              state
+            }
+          });
+        } catch (broadcastErr) {
+          console.warn('Broadcast Realtime différé:', broadcastErr);
+        }
+      }
+
+      setSyncStatus('connected');
+      return true;
+    } catch (err) {
+      console.error('Erreur push Supabase:', err);
+      setSyncStatus(navigator.onLine ? 'error' : 'offline', err?.message || 'Erreur réseau');
+      return false;
+    } finally {
+      syncRuntime.pushing = false;
+      if (syncRuntime.pendingPush) {
+        syncRuntime.pendingPush = false;
+        pushLocalStateNow();
+      }
+    }
+  }
+
+  async function fetchHouseholdRow(syncCode) {
+    const client = await ensureSupabaseClient(syncCode);
+    const { data, error } = await client
+      .from('households')
+      .select('sync_code, state, revision, updated_by, updated_at')
+      .eq('sync_code', syncCode)
+      .maybeSingle();
+
+    if (error) throw error;
+    return data;
+  }
+
+  async function reconcileWithCloud() {
+    if (!syncMeta.syncCode) return;
+    if (!navigator.onLine) {
+      setSyncStatus('offline');
+      return;
+    }
+    setSyncStatus('syncing');
+    try {
+      const remote = await fetchHouseholdRow(syncMeta.syncCode);
+      if (syncMeta.dirty) {
+        const nextRev = Math.max(Number(syncMeta.revision) || 0, Number(remote?.revision) || 0) + 1;
+        await pushLocalStateNow(nextRev);
+      } else if (remote && (Number(remote.revision) || 0) > (Number(syncMeta.revision) || 0)) {
+        applyRemoteState(remote.state, remote.revision, remote.updated_at);
+      } else if (!remote) {
+        await pushLocalStateNow(Math.max(1, (Number(syncMeta.revision) || 0) + 1));
+      } else {
+        syncMeta.lastSyncedAt = new Date().toISOString();
+        saveSyncMeta(syncMeta);
+        setSyncStatus('connected');
+      }
+
+      if (!syncRuntime.channel || syncRuntime.channel.state !== 'joined') {
+        await subscribeHouseholdChannel(syncMeta.syncCode);
+      }
+    } catch (err) {
+      console.error('Erreur synchronisation cloud:', err);
+      setSyncStatus(navigator.onLine ? 'error' : 'offline', err?.message || 'Impossible de joindre le serveur');
+    }
+  }
+
+  async function createHouseholdSpace() {
+    if (!navigator.onLine) {
+      showToast('Connexion Internet requise pour créer un espace foyer.');
+      return false;
+    }
+    const code = generateSyncCode();
+    setSyncStatus('syncing');
+    try {
+      const client = await ensureSupabaseClient(code);
+      const nowIso = new Date().toISOString();
+      const { error } = await client
+        .from('households')
+        .upsert(
+          {
+            sync_code: code,
+            state,
+            revision: 1,
+            updated_by: TAB_INSTANCE_ID
+          },
+          { onConflict: 'sync_code' }
+        );
+      if (error) throw error;
+
+      syncMeta.syncCode = code;
+      syncMeta.revision = 1;
+      syncMeta.dirty = false;
+      syncMeta.lastSyncedAt = nowIso;
+      saveSyncMeta(syncMeta);
+
+      await subscribeHouseholdChannel(code);
+      setSyncStatus('connected');
+      showToast('Espace foyer créé et synchronisé !');
+      return true;
+    } catch (err) {
+      console.error('Erreur création foyer:', err);
+      setSyncStatus('disconnected');
+      showToast('Impossible de créer le foyer. Réessayez.');
+      return false;
+    }
+  }
+
+  async function joinHouseholdSpace(rawCode) {
+    const code = normalizeSyncCode(rawCode);
+    if (!SYNC_CODE_REGEX.test(code)) {
+      showToast('Format invalide (ex : MIAM-XXXX-XXXX-XXXX).');
+      return false;
+    }
+    if (!navigator.onLine) {
+      showToast('Connexion Internet requise pour rejoindre un foyer.');
+      return false;
+    }
+    setSyncStatus('syncing');
+    try {
+      const remote = await fetchHouseholdRow(code);
+      if (!remote || !remote.state) {
+        if (!syncMeta.syncCode) {
+          syncRuntime.client = null;
+          syncRuntime.clientCode = null;
+          setSyncStatus('disconnected');
+        } else {
+          setSyncStatus('connected');
+        }
+        showToast('Code foyer introuvable. Vérifiez le code saisi.');
+        return false;
+      }
+
+      const normalized = normalizeState(remote.state);
+      if (!normalized) {
+        throw new Error('Données du foyer invalides');
+      }
+
+      syncMeta.syncCode = code;
+      syncMeta.revision = Number(remote.revision) || 1;
+      syncMeta.dirty = false;
+      syncMeta.lastSyncedAt = remote.updated_at || new Date().toISOString();
+      saveSyncMeta(syncMeta);
+
+      state = normalized;
+      saveState(state, { skipSync: true });
+
+      await subscribeHouseholdChannel(code);
+      setSyncStatus('connected');
+      render();
+      showToast('Téléphone synchronisé avec le foyer !');
+      return true;
+    } catch (err) {
+      console.error('Erreur connexion foyer:', err);
+      setSyncStatus(syncMeta.syncCode ? 'error' : 'disconnected', err?.message || '');
+      showToast('Impossible de rejoindre ce foyer.');
+      return false;
+    }
+  }
+
+  async function disconnectHouseholdSpace() {
+    clearTimeout(syncRuntime.pushTimer);
+    await teardownRealtimeChannel();
+    syncRuntime.client = null;
+    syncRuntime.clientCode = null;
+    syncMeta.syncCode = null;
+    syncMeta.revision = 0;
+    syncMeta.dirty = false;
+    syncMeta.lastSyncedAt = null;
+    saveSyncMeta(syncMeta);
+    setSyncStatus('disconnected');
+    showToast('Synchronisation désactivée (données conservées en local).');
+  }
+
+  async function copyTextSafe(text, successMsg) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+        return;
+      }
+    } catch {
+      // Fallback below
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMsg);
+    } catch {
+      showToast('Copiez le code manuellement.');
+    }
+    ta.remove();
+  }
+
+  async function shareHouseholdLink(code) {
+    const url = buildShareLink(code);
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'MiamPlan — Rejoindre notre foyer',
+          text: `Ouvre ce lien pour synchroniser MiamPlan en temps réel (code : ${code})`,
+          url
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    await copyTextSafe(url, 'Lien d\'invitation copié !');
+  }
+
+  function openSyncModal() {
+    if (syncMeta.syncCode) {
+      openModal(`
+        <div class="modal-header">
+          <h3 class="modal-title">Synchronisation Foyer</h3>
+          <button type="button" class="modal-close" data-close-modal aria-label="Fermer">${ICONS.x}</button>
+        </div>
+        <div class="modal-body">
+          <div id="sync-modal-status-banner" class="sync-status-banner"></div>
+
+          <div class="settings-section">
+            <h4>Code de votre foyer</h4>
+            <p>Partagez ce lien ou ce code sur l'autre téléphone (iPhone ou Pixel) pour synchroniser en temps réel.</p>
+            <div class="sync-code-box">
+              <span class="sync-code-value">${esc(syncMeta.syncCode)}</span>
+              <button type="button" class="action-icon-btn" id="btn-copy-sync-code" title="Copier le code" aria-label="Copier le code">${ICONS.copy}</button>
+            </div>
+            <div class="form-row-2">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-share-sync-link">${ICONS.share} Partager le lien</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-sync-now">${ICONS.rotateCcw} Synchroniser</button>
+            </div>
+          </div>
+
+          <div class="settings-section" style="margin-bottom:0;">
+            <h4>Mode hors-ligne</h4>
+            <p>Même sans réseau en magasin, vos modifications restent sauvegardées et s'envoient automatiquement au retour de la connexion.</p>
+            <button type="button" class="btn btn-danger-soft btn-sm" id="btn-disconnect-sync">Déconnecter ce téléphone</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Fermer</button>
+        </div>
+      `, 'sync');
+
+      const banner = document.getElementById('sync-modal-status-banner');
+      if (banner) updateSyncBannerElement(banner);
+
+      document.getElementById('btn-copy-sync-code').addEventListener('click', () => {
+        copyTextSafe(syncMeta.syncCode, 'Code foyer copié !');
+      });
+
+      document.getElementById('btn-share-sync-link').addEventListener('click', () => {
+        shareHouseholdLink(syncMeta.syncCode);
+      });
+
+      document.getElementById('btn-sync-now').addEventListener('click', async () => {
+        await reconcileWithCloud();
+        if (syncRuntime.status === 'connected') {
+          showToast('Données à jour !');
+        }
+      });
+
+      document.getElementById('btn-disconnect-sync').addEventListener('click', () => {
+        openConfirmModal({
+          title: 'Déconnecter la synchronisation ?',
+          message: 'Ce téléphone repassera en mode local autonome. Vos recettes, votre planning et vos courses seront intégralement conservés sur cet appareil.',
+          confirmLabel: 'Déconnecter',
+          danger: true,
+          onConfirm: async () => {
+            await disconnectHouseholdSpace();
+          }
+        });
+      });
+      return;
+    }
+
+    openModal(`
+      <div class="modal-header">
+        <h3 class="modal-title">Synchronisation Foyer</h3>
+        <button type="button" class="modal-close" data-close-modal aria-label="Fermer">${ICONS.x}</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h4>1er téléphone — Créer un espace partagé</h4>
+          <p>Active la synchronisation temps réel avec tes recettes, ton planning et ta liste actuels, puis génère un lien et un code à envoyer au 2ᵉ téléphone.</p>
+          <button type="button" class="btn btn-primary btn-full" id="btn-create-household">
+            ${ICONS.cloud} Créer un espace foyer
+          </button>
+        </div>
+
+        <div class="settings-section" style="margin-bottom:0;">
+          <h4>2ᵉ téléphone — Rejoindre un foyer</h4>
+          <p>Saisis le code affiché sur le premier téléphone pour récupérer et synchroniser ses données en direct.</p>
+          <form id="join-household-form" class="sync-join-row">
+            <input id="join-code-input" class="input" type="text" placeholder="MIAM-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+            <button type="submit" class="btn btn-soft" id="btn-join-household">Rejoindre</button>
+          </form>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Fermer</button>
+      </div>
+    `, 'sync');
+
+    const createBtn = document.getElementById('btn-create-household');
+    createBtn.addEventListener('click', async () => {
+      createBtn.disabled = true;
+      createBtn.textContent = 'Création en cours…';
+      const ok = await createHouseholdSpace();
+      if (ok) {
+        openSyncModal();
+      } else {
+        createBtn.disabled = false;
+        createBtn.innerHTML = `${ICONS.cloud} Créer un espace foyer`;
+      }
+    });
+
+    const joinForm = document.getElementById('join-household-form');
+    const joinBtn = document.getElementById('btn-join-household');
+    joinForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rawCode = document.getElementById('join-code-input').value;
+      joinBtn.disabled = true;
+      joinBtn.textContent = 'Connexion…';
+      const ok = await joinHouseholdSpace(rawCode);
+      if (ok) {
+        openSyncModal();
+      } else {
+        joinBtn.disabled = false;
+        joinBtn.textContent = 'Rejoindre';
+      }
+    });
+  }
+
+  async function checkPendingSyncLink() {
+    const params = new URLSearchParams(window.location.search);
+    const rawCode = params.get('sync');
+    if (!rawCode) return;
+
+    const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+    window.history.replaceState({}, document.title, cleanUrl);
+
+    const code = normalizeSyncCode(rawCode);
+    if (!SYNC_CODE_REGEX.test(code)) {
+      showToast('Lien de synchronisation invalide.');
+      return;
+    }
+
+    if (syncMeta.syncCode === code) {
+      showToast('Déjà connecté à ce foyer !');
+      reconcileWithCloud();
+      return;
+    }
+
+    openConfirmModal({
+      title: 'Rejoindre ce foyer ?',
+      message: `Connecter ce téléphone au foyer ${code} ? Tes données locales seront remplacées par celles du foyer partagé et resteront synchronisées en temps réel.`,
+      confirmLabel: 'Connecter ce téléphone',
+      onConfirm: async () => {
+        const ok = await joinHouseholdSpace(code);
+        if (ok) {
+          openSyncModal();
+        }
+      }
+    });
+  }
+
+  if (btnOpenSync) {
+    btnOpenSync.addEventListener('click', openSyncModal);
+  }
+
+  window.addEventListener('online', () => {
+    if (syncMeta.syncCode) {
+      reconcileWithCloud();
+    }
+  });
+
+  window.addEventListener('offline', () => {
+    if (syncMeta.syncCode) {
+      setSyncStatus('offline');
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && syncMeta.syncCode) {
+      reconcileWithCloud();
+    }
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && e.newValue) {
+      try {
+        const normalized = normalizeState(JSON.parse(e.newValue));
+        if (normalized) {
+          state = normalized;
+          render();
+        }
+      } catch {
+        // Ignore malformed cross-tab value
+      }
+    }
+  });
+
   // Initial render
+  updateSyncPill();
   render();
+  if (syncMeta.syncCode) {
+    reconcileWithCloud();
+  }
+  checkPendingSyncLink();
 })();

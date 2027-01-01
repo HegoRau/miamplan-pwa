@@ -6,9 +6,10 @@ Ce document définit l'architecture technique et les règles permanentes du proj
 
 ## 1. Vue d'ensemble & Architecture
 
-- **Type :** Progressive Web App (PWA) statique mobile-first, 100 % hors-ligne.
+- **Type :** Progressive Web App (PWA) statique mobile-first, offline-first avec synchronisation temps réel optionnelle entre appareils.
 - **Hébergement :** GitHub Pages depuis la branche `main` (dossier racine `/`) — URL publique : `https://hegorau.github.io/miamplan-pwa/`.
-- **Stack :** HTML5, CSS3, JavaScript vanilla ES6+ (aucun framework, aucune étape de build, aucune dépendance externe).
+- **Backend Sync (V1.1) :** Projet Supabase `miamplan-pwa` (`eu-west-3`), table `public.households` protégée par RLS sur l'en-tête `x-sync-code`, + Supabase Realtime Broadcast (`miamplan-foyer:<sync_code>`). SDK `@supabase/supabase-js@2.121.0` chargé à la demande de façon asynchrone (aucun blocage hors-ligne).
+- **Stack :** HTML5, CSS3, JavaScript vanilla ES6+ (aucun framework, aucune étape de build).
 - **Structure des fichiers :**
   - `index.html` — Coque applicative, métadonnées PWA Android/iOS, header, zone de vue dynamique, barre de navigation inférieure (3 onglets : Recettes, Planning, Courses), racines modale/toast.
   - `styles.css` — Design system mobile-first (variables CSS, `safe-area-inset-*`, bottom sheets, cartes responsives sans débordement horizontal).
@@ -20,7 +21,8 @@ Ce document définit l'architecture technique et les règles permanentes du proj
 
 ### Structure des données (`localStorage`)
 
-- **Clé :** `miamplan_pwa_state_v1`
+- **Clé métier (V1, immuable) :** `miamplan_pwa_state_v1`
+- **Clé métadonnées de synchro (V1.1) :** `miamplan_pwa_sync_v1` (`{ syncCode, deviceId, revision, dirty, lastSyncedAt }`) — séparée afin de garantir une rétrocompatibilité totale avec le schéma métier V1 et les exports JSON.
 - **Schéma V1 :**
   ```json
   {
