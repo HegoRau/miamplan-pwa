@@ -86,3 +86,4 @@ Ce document définit l'architecture technique et les règles permanentes du proj
 - **Code foyer actif :** `MIAM-33UM-PQNF-SN38`
 - **Portions par défaut :** 2 personnes, approche équilibrée / diet & riche en protéines.
 - **Viande hachée / steak haché :** toujours **15 % MG** et **250 g par personne** (soit `500 g` pour 2 personnes).
+- **Onglet Courses (V1.3) :** 2 catégories uniquement (**Marché** = fruits/légumes/viandes/poissons par défaut, **Lidl** = tout le reste), avec swipe horizontal gauche/droite pour basculer un article entre les deux (override persisté dans `adjustments[key].store` ou `manualItems[i].store`).

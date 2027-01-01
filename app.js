@@ -41,6 +41,19 @@
     'Autre': '🧺'
   };
 
+  const SHOP_STORES = ['Marché', 'Lidl'];
+  const SHOP_STORE_META = {
+    'Marché': { icon: '🧺', label: 'Marché', headerClass: 'aisle-header-marche', targetClass: 'target-marche' },
+    'Lidl': { icon: '🛒', label: 'Lidl', headerClass: 'aisle-header-lidl', targetClass: 'target-lidl' }
+  };
+
+  function getDefaultStoreForAisle(aisle) {
+    if (aisle === 'Marché' || aisle === 'Fruits & Légumes' || aisle === 'Viandes & Poissons') {
+      return 'Marché';
+    }
+    return 'Lidl';
+  }
+
   const CATEGORIES = [
     'Viande',
     'Poisson',
@@ -501,7 +514,7 @@
     quickAddName: '',
     quickAddQty: '1',
     quickAddUnit: 'pièce(s)',
-    quickAddAisle: 'Autre',
+    quickAddAisle: 'Lidl',
     showQuickAddOptions: false,
     deferredInstallPrompt: null,
     openModalType: null
@@ -622,9 +635,12 @@
       const deducted = Number(adj.deducted) || 0;
       const buyQty = roundQty(Math.max(0, entry.requiredQty - deducted));
       const isHidden = Boolean(adj.hidden) || (buyQty <= 0 && entry.requiredQty > 0);
+      const defaultStore = getDefaultStoreForAisle(entry.aisle);
+      const store = SHOP_STORES.includes(adj.store) ? adj.store : defaultStore;
 
       items.push({
         ...entry,
+        store,
         sources: Array.from(entry.sources),
         requiredQty: roundQty(entry.requiredQty),
         deducted: roundQty(deducted),
@@ -636,6 +652,9 @@
 
     // Add manual items
     (state.manualItems || []).forEach((m) => {
+      const store = SHOP_STORES.includes(m.store)
+        ? m.store
+        : getDefaultStoreForAisle(m.aisle);
       items.push({
         key: m.id,
         isManual: true,
@@ -643,6 +662,7 @@
         name: m.name,
         unit: m.unit || 'pièce(s)',
         aisle: AISLES.includes(m.aisle) ? m.aisle : 'Autre',
+        store,
         requiredQty: roundQty(Number(m.quantity) || 1),
         deducted: 0,
         buyQty: roundQty(Number(m.quantity) || 1),
@@ -1017,7 +1037,7 @@
             ${UNITS.map((u) => `<option value="${esc(u)}" ${u === ui.quickAddUnit ? 'selected' : ''}>${esc(u)}</option>`).join('')}
           </select>
           <select id="quick-add-aisle" class="select">
-            ${AISLES.map((a) => `<option value="${esc(a)}" ${a === ui.quickAddAisle ? 'selected' : ''}>${esc(a)}</option>`).join('')}
+            ${SHOP_STORES.map((s) => `<option value="${esc(s)}" ${s === ui.quickAddAisle ? 'selected' : ''}>${SHOP_STORE_META[s].icon} ${esc(s)}</option>`).join('')}
           </select>
         </div>
       </form>
@@ -1068,21 +1088,23 @@
         </div>
       `;
     } else {
-      // Group active items by Aisle
-      AISLES.forEach((aisle) => {
+      html += `<div class="swipe-tip">↔️ Glissez un article à gauche ou à droite pour le passer entre <strong>Marché</strong> et <strong>Lidl</strong></div>`;
+      // Group active items into 2 stores: Marché & Lidl
+      SHOP_STORES.forEach((store) => {
         const group = activeItems
-          .filter((i) => i.aisle === aisle)
+          .filter((i) => i.store === store)
           .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
         if (group.length === 0) return;
+        const meta = SHOP_STORE_META[store];
 
         html += `
-          <section class="aisle-group">
-            <div class="aisle-header">
-              <h2 class="aisle-title"><span>${AISLE_ICONS[aisle] || '🧺'}</span> ${esc(aisle)}</h2>
+          <section class="aisle-group" data-store-group="${esc(store)}">
+            <div class="aisle-header ${meta.headerClass}">
+              <h2 class="aisle-title"><span>${meta.icon}</span> ${esc(meta.label)}</h2>
               <span class="aisle-count">${group.length}</span>
             </div>
             <div class="shop-list">
-              ${group.map((item) => renderShoppingItem(item)).join('')}
+              ${group.map((item) => renderShoppingItem(item, true)).join('')}
             </div>
           </section>
         `;
@@ -1133,13 +1155,15 @@
     bindQuickAddForm();
   }
 
-  function renderShoppingItem(item) {
+  function renderShoppingItem(item, swipeable = false) {
     const qtyLabel = `${formatQty(item.buyQty)} ${item.unit}`;
     const hasStockReduction = !item.isManual && item.deducted > 0;
     const hasExtraBoost = !item.isManual && item.deducted < 0;
+    const targetStore = item.store === 'Marché' ? 'Lidl' : 'Marché';
+    const targetMeta = SHOP_STORE_META[targetStore];
 
-    return `
-      <div class="card shop-item ${item.checked ? 'is-checked' : ''}">
+    const cardHtml = `
+      <div class="card shop-item ${swipeable ? 'shop-swipe-item' : ''} ${item.checked ? 'is-checked' : ''}" ${swipeable ? `data-swipe-key="${esc(item.key)}" data-swipe-manual="${item.isManual ? '1' : '0'}" data-swipe-target="${esc(targetStore)}"` : ''}>
         <button type="button" class="shop-check ${item.checked ? 'checked' : ''}" data-action="toggle-shop-check" data-key="${esc(item.key)}" data-manual="${item.isManual ? '1' : '0'}" aria-label="Cocher ${esc(item.name)}">
           ${ICONS.check}
         </button>
@@ -1177,6 +1201,52 @@
         </div>
       </div>
     `;
+
+    if (!swipeable) return cardHtml;
+
+    return `
+      <div class="shop-swipe-wrap">
+        <div class="shop-swipe-bg ${targetMeta.targetClass}" aria-hidden="true">
+          <span>${targetMeta.icon} ${esc(targetStore)} →</span>
+          <span>← ${targetMeta.icon} ${esc(targetStore)}</span>
+        </div>
+        ${cardHtml}
+      </div>
+    `;
+  }
+
+  function moveShoppingItemStore(key, isManual, nextStore) {
+    const allItems = computeShoppingList();
+    const item = allItems.find((i) => i.key === key);
+    if (!item || !SHOP_STORES.includes(nextStore) || item.store === nextStore) return;
+    const prevStore = item.store;
+
+    if (isManual) {
+      const target = state.manualItems.find((m) => m.id === key);
+      if (!target) return;
+      target.store = nextStore;
+      target.aisle = nextStore;
+    } else {
+      const curr = state.adjustments[key] || { deducted: 0, hidden: false, checked: false };
+      curr.store = nextStore;
+      state.adjustments[key] = curr;
+    }
+
+    saveState(state);
+    render();
+    showToast(`« ${item.name} » déplacé vers ${nextStore}.`, () => {
+      if (isManual) {
+        const target = state.manualItems.find((m) => m.id === key);
+        if (target) {
+          target.store = prevStore;
+          target.aisle = prevStore;
+        }
+      } else if (state.adjustments[key]) {
+        state.adjustments[key].store = prevStore;
+      }
+      saveState(state);
+      render();
+    });
   }
 
   function bindQuickAddForm() {
@@ -1214,12 +1284,14 @@
           return;
         }
         const qty = parseFloat(ui.quickAddQty);
+        const chosenStore = SHOP_STORES.includes(ui.quickAddAisle) ? ui.quickAddAisle : 'Lidl';
         state.manualItems.unshift({
           id: uid('man'),
           name: name.charAt(0).toUpperCase() + name.slice(1),
           quantity: !Number.isNaN(qty) && qty > 0 ? roundQty(qty) : 1,
           unit: ui.quickAddUnit || 'pièce(s)',
-          aisle: ui.quickAddAisle || 'Autre',
+          aisle: chosenStore,
+          store: chosenStore,
           checked: false
         });
         ui.quickAddName = '';
@@ -1751,9 +1823,15 @@
               Indiquez la quantité qu'il vous reste à acheter (ou <strong>0</strong> si vous avez tout à la maison).
             </p>
           ` : ''}
-          <div class="form-group" style="margin-bottom:0;">
+          <div class="form-group">
             <label class="form-label" for="eq-input">Quantité à acheter (${esc(item.unit)})</label>
             <input id="eq-input" class="input" type="number" step="any" min="0" value="${roundQty(item.buyQty)}" required />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="eq-store">Catégorie courses</label>
+            <select id="eq-store" class="select">
+              ${SHOP_STORES.map((s) => `<option value="${esc(s)}" ${s === item.store ? 'selected' : ''}>${SHOP_STORE_META[s].icon} ${esc(s)}</option>`).join('')}
+            </select>
           </div>
         </div>
         <div class="modal-footer">
@@ -1785,6 +1863,8 @@
       e.preventDefault();
       const val = parseFloat(input.value);
       if (Number.isNaN(val) || val < 0) return;
+      const storeSelect = document.getElementById('eq-store');
+      const nextStore = storeSelect && SHOP_STORES.includes(storeSelect.value) ? storeSelect.value : item.store;
 
       if (item.isManual) {
         const target = state.manualItems.find((m) => m.id === item.id);
@@ -1793,12 +1873,15 @@
             state.manualItems = state.manualItems.filter((m) => m.id !== item.id);
           } else {
             target.quantity = roundQty(val);
+            target.store = nextStore;
+            target.aisle = nextStore;
           }
         }
       } else {
         const current = state.adjustments[item.key] || { deducted: 0, hidden: false, checked: false };
         current.deducted = roundQty(item.requiredQty - val);
         current.hidden = val <= 0;
+        current.store = nextStore;
         state.adjustments[item.key] = current;
       }
 
@@ -1945,7 +2028,98 @@
 
   document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
 
+  // Horizontal swipe gesture on shopping items (Marché <-> Lidl)
+  let lastSwipeAt = 0;
+  let activeSwipe = null;
+  const SWIPE_THRESHOLD = 72;
+
+  mainEl.addEventListener('pointerdown', (e) => {
+    if (ui.activeTab !== 'shopping') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const itemEl = e.target.closest('.shop-swipe-item');
+    if (!itemEl) return;
+    const wrapEl = itemEl.closest('.shop-swipe-wrap');
+    if (!wrapEl) return;
+
+    activeSwipe = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastDx: 0,
+      locked: null,
+      vibrated: false,
+      itemEl,
+      wrapEl,
+      key: itemEl.dataset.swipeKey,
+      isManual: itemEl.dataset.swipeManual === '1',
+      targetStore: itemEl.dataset.swipeTarget
+    };
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!activeSwipe || e.pointerId !== activeSwipe.pointerId) return;
+    const dx = e.clientX - activeSwipe.startX;
+    const dy = e.clientY - activeSwipe.startY;
+
+    if (!activeSwipe.locked) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+        activeSwipe.locked = 'y';
+        return;
+      }
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        activeSwipe.locked = 'x';
+        activeSwipe.wrapEl.classList.add('is-swiping');
+        activeSwipe.itemEl.style.transition = 'none';
+      } else {
+        return;
+      }
+    }
+
+    if (activeSwipe.locked !== 'x') return;
+
+    const clamped = Math.max(-160, Math.min(160, dx));
+    activeSwipe.lastDx = clamped;
+    activeSwipe.itemEl.style.transform = `translateX(${clamped}px)`;
+
+    const ready = Math.abs(clamped) >= SWIPE_THRESHOLD;
+    activeSwipe.wrapEl.classList.toggle('is-ready', ready);
+    if (ready && !activeSwipe.vibrated) {
+      activeSwipe.vibrated = true;
+      if (navigator.vibrate) {
+        try { navigator.vibrate(10); } catch {}
+      }
+    } else if (!ready) {
+      activeSwipe.vibrated = false;
+    }
+  });
+
+  function finishActiveSwipe(e, cancelled = false) {
+    if (!activeSwipe || (e && e.pointerId !== activeSwipe.pointerId)) return;
+    const sw = activeSwipe;
+    activeSwipe = null;
+
+    if (sw.locked !== 'x') return;
+    lastSwipeAt = Date.now();
+
+    const shouldMove = !cancelled && Math.abs(sw.lastDx) >= SWIPE_THRESHOLD;
+    if (shouldMove) {
+      sw.itemEl.style.transition = 'transform 0.16s ease-out';
+      sw.itemEl.style.transform = `translateX(${sw.lastDx > 0 ? '110%' : '-110%'})`;
+      setTimeout(() => {
+        moveShoppingItemStore(sw.key, sw.isManual, sw.targetStore);
+      }, 155);
+    } else {
+      sw.itemEl.style.transition = 'transform 0.2s ease';
+      sw.itemEl.style.transform = 'translateX(0)';
+      sw.wrapEl.classList.remove('is-swiping', 'is-ready');
+    }
+  }
+
+  window.addEventListener('pointerup', (e) => finishActiveSwipe(e, false));
+  window.addEventListener('pointercancel', (e) => finishActiveSwipe(e, true));
+
   mainEl.addEventListener('click', (e) => {
+    if (Date.now() - lastSwipeAt < 250) return;
     // Filter chip
     const filterChip = e.target.closest('[data-filter]');
     if (filterChip) {
