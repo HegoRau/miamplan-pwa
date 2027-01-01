@@ -106,7 +106,7 @@
     { keys: ['mozzarella legere', 'mozza legere', 'billes de mozzarella legere'], kcal: 165, prot: 19, piece: 125 },
     { keys: ['mozzarella', 'mozza', 'billes de mozzarella'], kcal: 250, prot: 18, piece: 125 },
     { keys: ['burrata'], kcal: 260, prot: 15, piece: 125 },
-    { keys: ['parmesan rape', 'parmesan'], kcal: 400, prot: 35, cs: 10, cc: 4 },
+    { keys: ['parmesan rape', 'parmesan', 'pecorino'], kcal: 400, prot: 35, cs: 10, cc: 4 },
     { keys: ['emmental allege', 'fromage rape allege', 'gruyere allege'], kcal: 265, prot: 30, cs: 10 },
     { keys: ['emmental', 'gruyere', 'comte', 'fromage rape'], kcal: 380, prot: 28, cs: 10 },
     { keys: ['cheddar'], kcal: 400, prot: 25, tranche: 20 },
@@ -133,6 +133,7 @@
     { keys: ['mais doux', 'mais'], kcal: 95, prot: 3.2, boite: 140, cs: 15 },
     // Legumes & Fruits
     { keys: ['brocolis', 'brocoli'], kcal: 34, prot: 2.8, piece: 350 },
+    { keys: ['chou rouge', 'chou blanc', 'chou-fleur', 'chou'], kcal: 31, prot: 1.4, piece: 800 },
     { keys: ['ratatouille'], kcal: 45, prot: 1.4, boite: 400 },
     { keys: ['courgettes', 'courgette'], kcal: 17, prot: 1.2, piece: 200 },
     { keys: ['aubergines', 'aubergine'], kcal: 25, prot: 1, piece: 250 },
@@ -154,6 +155,7 @@
     { keys: ['mangue'], kcal: 60, prot: 0.8, piece: 250 },
     { keys: ['abricots secs', 'abricot sec'], kcal: 240, prot: 3.4, piece: 15 },
     { keys: ['abricots', 'abricot'], kcal: 48, prot: 1.4, piece: 50 },
+    { keys: ['airelles rouges', 'airelles', 'cranberries'], kcal: 160, prot: 0.4, cs: 20, cc: 7 },
     { keys: ['jus de citron', 'citron'], kcal: 29, prot: 1.1, piece: 50, cs: 15, cc: 5 },
     // Huiles, Sauces & Condiments
     { keys: ['huile d\'olive', 'huile de sesame', 'huile'], kcal: 884, prot: 0, cs: 10, cc: 4 },
@@ -165,7 +167,7 @@
     { keys: ['vinaigre balsamique', 'vinaigre de riz', 'vinaigre'], kcal: 88, prot: 0.5, cs: 15, cc: 5 },
     { keys: ['graines de sesame', 'sesame'], kcal: 570, prot: 18, cs: 10, cc: 4 },
     { keys: ['cornichon', 'cornichons'], kcal: 16, prot: 0.6, piece: 12 },
-    { keys: ['bouillon', 'cube de bouillon', 'vin blanc'], kcal: 12, prot: 0.4, piece: 10, cs: 15 },
+    { keys: ['bouillon de legumes', 'bouillon', 'cube de bouillon', 'vin blanc'], kcal: 5, prot: 0.2, piece: 10, cs: 15 },
     { keys: ['curry', 'paprika', 'cumin', 'curcuma', 'piment', 'epices', 'herbes', 'persil', 'basilic', 'ciboulette', 'coriandre', 'thym', 'romarin', 'origan', 'menthe', 'aneth', 'sel', 'poivre', 'muscade', 'cannelle'], kcal: 0, prot: 0, cc: 2, cs: 5, piece: 5 }
   ];
 
