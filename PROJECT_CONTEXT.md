@@ -78,3 +78,11 @@ Ce document définit l'architecture technique et les règles permanentes du proj
    - Commits clairs en français suivant les préfixes conventionnels (`feat:`, `fix:`, `ux:`, `chore:`, `docs:`).
    - Push sur `main` pour déclencher la mise à jour automatique sur GitHub Pages.
    - Après chaque livraison, fournir un résumé court des changements effectués et des points à tester sur mobile.
+
+---
+
+## 3. Préférences foyer (recettes)
+
+- **Code foyer actif :** `MIAM-33UM-PQNF-SN38`
+- **Portions par défaut :** 2 personnes, approche équilibrée / diet & riche en protéines.
+- **Viande hachée / steak haché :** toujours **15 % MG** et **250 g par personne** (soit `500 g` pour 2 personnes).
