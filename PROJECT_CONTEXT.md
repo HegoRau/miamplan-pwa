@@ -17,6 +17,7 @@ Ce document définit l'architecture technique et les règles permanentes du proj
   - `manifest.json` — Manifeste Web App avec chemins strictement relatifs (`./`) et icônes standard + maskable.
   - `sw.js` — Service Worker (cache-first sur les ressources même origine, nettoyage automatique des anciens caches à l'activation, fallback offline sur `./index.html`).
   - `icons/` — `icon-192.png` (192×192), `icon-512.png` (512×512), `icon-512-maskable.png` (512×512), `apple-touch-icon.png` (180×180).
+  - `images/recipes/` — Vignettes carrées compressées (`280×280` JPEG ~20 Ko) générées pour illustrer les plats, mises en cache à la demande par le Service Worker.
   - `.nojekyll` — Désactive le traitement Jekyll sur GitHub Pages.
 
 ### Structure des données (`localStorage`)

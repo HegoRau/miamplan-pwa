@@ -618,7 +618,134 @@ button {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
+}
+
+.recipe-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+
+.recipe-thumb-placeholder {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--primary-soft), #d1fae5);
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recipe-thumb-placeholder svg {
+  width: 28px;
+  height: 28px;
+}
+
+.picker-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+
+.detail-hero-img {
+  width: 100%;
+  height: 185px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.pill-kcal {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.pill-prot {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.nutrition-banner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
+  margin-bottom: 14px;
+}
+
+.nutrition-stat {
+  padding: 10px 12px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--border);
+}
+
+.nutrition-stat.is-kcal {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+}
+
+.nutrition-stat.is-prot {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
+
+.nutrition-stat-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.nutrition-stat-lbl {
+  font-size: 0.72rem;
+  font-weight: 650;
+  opacity: 0.85;
+}
+
+.nutrition-live-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.nutrition-live-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nutrition-live-hint {
+  margin-top: 5px;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.day-macros {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .recipe-title {

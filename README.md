@@ -8,7 +8,7 @@
 
 ## Fonctionnalités
 
-- **Recettes :** Création, modification, suppression, recherche instantanée (par nom, ingrédient ou note) et filtres rapides (catégories, plats ≤ 20 min). Livrée avec 4 recettes d'exemple pour démarrer immédiatement.
+- **Recettes & Macros (V1.2) :** Création, modification, suppression, vignettes photo de référence, calcul automatique des **calories (kcal)** et **grammes de protéines par personne** en direct selon les ingrédients saisis, recherche instantanée et filtres rapides (`💪 Protéiné ≥ 35g`, `🥗 Léger ≤ 500 kcal`, `⚡ Rapide ≤ 20 min`, catégories).
 - **Planning hebdomadaire :** Organisation du lundi au dimanche (Midi & Soir), ajustement rapide du multiplicateur de portions (`x0,5` à `x6`) et réinitialisation de la semaine en un clic.
 - **Liste de courses intelligente :**
   - Agrégation et fusion automatique des ingrédients identiques (même nom et même unité) classés par rayon.

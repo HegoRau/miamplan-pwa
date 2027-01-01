@@ -61,6 +61,202 @@
     { key: 'dimanche', label: 'Dimanche' }
   ];
 
+  const CATEGORY_VISUALS = {
+    'Viande': { emoji: '🥩', bg: 'linear-gradient(135deg, #fff1f2, #ffe4e6)', color: '#be123c' },
+    'Poisson': { emoji: '🐟', bg: 'linear-gradient(135deg, #f0f9ff, #e0f2fe)', color: '#0369a1' },
+    'Végétarien': { emoji: '🥦', bg: 'linear-gradient(135deg, #ecfdf5, #d1fae5)', color: '#047857' },
+    'Pâtes & Riz': { emoji: '🍝', bg: 'linear-gradient(135deg, #fffbeb, #fef3c7)', color: '#b45309' },
+    'Salade / Léger': { emoji: '🥗', bg: 'linear-gradient(135deg, #f0fdf4, #dcfce7)', color: '#15803d' },
+    'Plat mijoté': { emoji: '🍲', bg: 'linear-gradient(135deg, #fff7ed, #ffedd5)', color: '#c2410c' },
+    'Autre': { emoji: '🍽️', bg: 'linear-gradient(135deg, #f8fafc, #e2e8f0)', color: '#475569' }
+  };
+
+  // French CIQUAL-calibrated nutrition reference (per 100g or 100ml raw, plus unit gram equivalents)
+  const NUTRITION_DB = [
+    // Viandes & Volailles
+    { keys: ['blanc de poulet', 'filet de poulet', 'aiguillette de poulet', 'escalope de poulet', 'poulet'], kcal: 115, prot: 24, piece: 150 },
+    { keys: ['cuisse de poulet', 'cuisses de poulet', 'pilon de poulet'], kcal: 155, prot: 20, piece: 160 },
+    { keys: ['escalope de dinde', 'filet de dinde', 'blanc de dinde', 'dinde'], kcal: 110, prot: 24, piece: 150 },
+    { keys: ['steak hache 5%', 'boeuf hache 5%', 'viande hachee 5%', 'steaks haches 5%'], kcal: 125, prot: 21, piece: 125 },
+    { keys: ['steak hache', 'steaks haches', 'boeuf hache', 'viande hachee'], kcal: 145, prot: 20, piece: 125 },
+    { keys: ['emince de boeuf', 'saute de boeuf', 'roulade de boeuf', 'bavette', 'rumsteck', 'filet de boeuf', 'boeuf'], kcal: 135, prot: 22, piece: 150 },
+    { keys: ['filet mignon', 'roti de porc', 'porc maigre', 'porc'], kcal: 140, prot: 22, piece: 150 },
+    { keys: ['lapin', 'rables de lapin', 'cuisse de lapin'], kcal: 135, prot: 21, piece: 180 },
+    { keys: ['jambon blanc', 'jambon degraisse', 'jambon de dinde', 'jambon de poulet'], kcal: 110, prot: 21, tranche: 40, piece: 40 },
+    { keys: ['jambon cru', 'jambon seche', 'jambon serrano', 'jambon de parme', 'prosciutto', 'jambon'], kcal: 230, prot: 28, tranche: 25, piece: 25 },
+    { keys: ['bacon', 'allumettes de bacon'], kcal: 130, prot: 20, tranche: 15 },
+    { keys: ['lardons', 'lardon'], kcal: 290, prot: 16 },
+    { keys: ['saucisse', 'merguez', 'chipolata'], kcal: 250, prot: 15, piece: 65 },
+    // Poissons & Fruits de mer
+    { keys: ['cabillaud', 'dos de cabillaud', 'colin', 'lieu noir', 'merlu', 'poisson blanc'], kcal: 82, prot: 18, piece: 150 },
+    { keys: ['pave de saumon', 'filet de saumon', 'saumon frais', 'saumon fume', 'saumon'], kcal: 195, prot: 20, piece: 140, tranche: 35 },
+    { keys: ['thon au naturel', 'thon en boite', 'thon'], kcal: 115, prot: 25, boite: 140 },
+    { keys: ['crevettes', 'crevette', 'gambas'], kcal: 95, prot: 20, piece: 12 },
+    // Oeufs, Laitages & Fromages
+    { keys: ['oeuf dur', 'oeufs durs', 'oeufs', 'oeuf'], kcal: 145, prot: 12.6, piece: 60 },
+    { keys: ['yaourt grec 0%', 'yaourt grec', 'skyr'], kcal: 60, prot: 10, cs: 20, cc: 7, piece: 125 },
+    { keys: ['fromage blanc 0%', 'fromage blanc'], kcal: 55, prot: 7.5, cs: 20, cc: 7 },
+    { keys: ['yaourt nature', 'yaourt'], kcal: 60, prot: 4.5, piece: 125, cs: 20 },
+    { keys: ['creme fraiche legere', 'creme liquide legere', 'creme legere', 'creme 4%', 'creme 5%', 'creme 12%', 'creme 15%'], kcal: 135, prot: 2.8, cs: 15, cc: 5 },
+    { keys: ['creme fraiche', 'creme liquide', 'creme'], kcal: 290, prot: 2.3, cs: 15, cc: 5 },
+    { keys: ['lait de coco leger', 'lait de coco light'], kcal: 85, prot: 1, cs: 15 },
+    { keys: ['lait de coco'], kcal: 185, prot: 2, cs: 15 },
+    { keys: ['lait ecreme', 'lait demi-ecreme', 'lait'], kcal: 46, prot: 3.3, cs: 15 },
+    { keys: ['mozzarella legere', 'mozza legere', 'billes de mozzarella legere'], kcal: 165, prot: 19, piece: 125 },
+    { keys: ['mozzarella', 'mozza', 'billes de mozzarella'], kcal: 250, prot: 18, piece: 125 },
+    { keys: ['burrata'], kcal: 260, prot: 15, piece: 125 },
+    { keys: ['parmesan rape', 'parmesan'], kcal: 400, prot: 35, cs: 10, cc: 4 },
+    { keys: ['emmental allege', 'fromage rape allege', 'gruyere allege'], kcal: 265, prot: 30, cs: 10 },
+    { keys: ['emmental', 'gruyere', 'comte', 'fromage rape'], kcal: 380, prot: 28, cs: 10 },
+    { keys: ['cheddar'], kcal: 400, prot: 25, tranche: 20 },
+    { keys: ['feta'], kcal: 265, prot: 14 },
+    { keys: ['beurre allege', 'beurre'], kcal: 720, prot: 0.7, cs: 12, cc: 5 },
+    // Feculents, Pains & Legumineuses (poids crus sauf frais/pains)
+    { keys: ['pates completes', 'spaghetti complets', 'penne completes', 'coquillettes', 'spaghetti', 'tagliatelles', 'penne', 'fusilli', 'pates'], kcal: 350, prot: 12.5 },
+    { keys: ['spaetzle', 'spatzle', 'spaetzele'], kcal: 210, prot: 8 },
+    { keys: ['ravioles du dauphine', 'ravioles', 'raviole'], kcal: 245, prot: 9.5 },
+    { keys: ['riz basmati', 'riz complet', 'riz a sushi', 'riz vinaigre', 'riz'], kcal: 350, prot: 7.5 },
+    { keys: ['semoule complete', 'semoule', 'couscous'], kcal: 355, prot: 12 },
+    { keys: ['ebly', 'ble'], kcal: 345, prot: 12 },
+    { keys: ['patate douce', 'patates douces'], kcal: 86, prot: 1.6, piece: 250 },
+    { keys: ['pommes de terre', 'pomme de terre', 'grenaille'], kcal: 80, prot: 2, piece: 150 },
+    { keys: ['wrap complet', 'tortilla complete', 'wrap', 'tortilla', 'galette de ble'], kcal: 295, prot: 8.5, piece: 60 },
+    { keys: ['pain burger complet', 'pain burger', 'bun complet', 'bun'], kcal: 265, prot: 9, piece: 65 },
+    { keys: ['pain de mie complet', 'pain complet', 'pain de campagne', 'pain'], kcal: 250, prot: 9, tranche: 35, piece: 35 },
+    { keys: ['pate a pizza fine', 'pate a pizza'], kcal: 265, prot: 8, piece: 230 },
+    { keys: ['farine', 'maizena', 'fecule'], kcal: 355, prot: 10, cs: 12, cc: 4 },
+    { keys: ['chapelure'], kcal: 370, prot: 12, cs: 10, cc: 4 },
+    { keys: ['lentilles corail', 'lentilles vertes', 'lentilles'], kcal: 335, prot: 24 },
+    { keys: ['haricots rouges'], kcal: 115, prot: 8, boite: 250 },
+    { keys: ['edamame'], kcal: 122, prot: 11.5 },
+    { keys: ['mais doux', 'mais'], kcal: 95, prot: 3.2, boite: 140, cs: 15 },
+    // Legumes & Fruits
+    { keys: ['brocolis', 'brocoli'], kcal: 34, prot: 2.8, piece: 350 },
+    { keys: ['ratatouille'], kcal: 45, prot: 1.4, boite: 400 },
+    { keys: ['courgettes', 'courgette'], kcal: 17, prot: 1.2, piece: 200 },
+    { keys: ['aubergines', 'aubergine'], kcal: 25, prot: 1, piece: 250 },
+    { keys: ['poivrons', 'poivron'], kcal: 26, prot: 0.9, piece: 150 },
+    { keys: ['carottes', 'carotte'], kcal: 40, prot: 0.8, piece: 80 },
+    { keys: ['tomates cerises', 'tomate cerise', 'tomates', 'tomate'], kcal: 18, prot: 0.9, piece: 120 },
+    { keys: ['concentre de tomate'], kcal: 82, prot: 4.3, cs: 15, cc: 5 },
+    { keys: ['sauce tomate', 'coulis de tomate', 'tomates concassees', 'pulpe de tomate', 'passata'], kcal: 35, prot: 1.5, boite: 400, cs: 15 },
+    { keys: ['haricots verts'], kcal: 31, prot: 1.8 },
+    { keys: ['champignons de paris', 'champignons', 'champignon'], kcal: 22, prot: 3.1 },
+    { keys: ['epinards frais', 'epinards', 'epinard'], kcal: 23, prot: 2.9 },
+    { keys: ['concombre'], kcal: 15, prot: 0.7, piece: 300 },
+    { keys: ['salade verte', 'roquette', 'mache', 'laitue', 'salade'], kcal: 16, prot: 1.4, piece: 150 },
+    { keys: ['oignon rouge', 'oignons', 'oignon', 'echalote', 'echalotes'], kcal: 40, prot: 1.1, piece: 100 },
+    { keys: ['gousse d\'ail', 'gousses d\'ail', 'ail'], kcal: 140, prot: 6, piece: 5, cc: 3 },
+    { keys: ['legumes de saison', 'legumes'], kcal: 32, prot: 1.6 },
+    { keys: ['avocat'], kcal: 160, prot: 2, piece: 140 },
+    { keys: ['melon'], kcal: 34, prot: 0.8, piece: 600 },
+    { keys: ['mangue'], kcal: 60, prot: 0.8, piece: 250 },
+    { keys: ['abricots secs', 'abricot sec'], kcal: 240, prot: 3.4, piece: 15 },
+    { keys: ['abricots', 'abricot'], kcal: 48, prot: 1.4, piece: 50 },
+    { keys: ['jus de citron', 'citron'], kcal: 29, prot: 1.1, piece: 50, cs: 15, cc: 5 },
+    // Huiles, Sauces & Condiments
+    { keys: ['huile d\'olive', 'huile de sesame', 'huile'], kcal: 884, prot: 0, cs: 10, cc: 4 },
+    { keys: ['pesto', 'pesto basilic'], kcal: 420, prot: 5, cs: 15, cc: 5 },
+    { keys: ['sauce teriyaki'], kcal: 110, prot: 4, cs: 15, cc: 5 },
+    { keys: ['sauce soja'], kcal: 60, prot: 8, cs: 15, cc: 5 },
+    { keys: ['moutarde'], kcal: 150, prot: 7, cs: 15, cc: 5 },
+    { keys: ['miel'], kcal: 304, prot: 0.3, cs: 20, cc: 7 },
+    { keys: ['vinaigre balsamique', 'vinaigre de riz', 'vinaigre'], kcal: 88, prot: 0.5, cs: 15, cc: 5 },
+    { keys: ['graines de sesame', 'sesame'], kcal: 570, prot: 18, cs: 10, cc: 4 },
+    { keys: ['cornichon', 'cornichons'], kcal: 16, prot: 0.6, piece: 12 },
+    { keys: ['bouillon', 'cube de bouillon', 'vin blanc'], kcal: 12, prot: 0.4, piece: 10, cs: 15 },
+    { keys: ['curry', 'paprika', 'cumin', 'curcuma', 'piment', 'epices', 'herbes', 'persil', 'basilic', 'ciboulette', 'coriandre', 'thym', 'romarin', 'origan', 'menthe', 'aneth', 'sel', 'poivre', 'muscade', 'cannelle'], kcal: 0, prot: 0, cc: 2, cs: 5, piece: 5 }
+  ];
+
+  function stripAccents(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/œ/g, 'oe')
+      .replace(/æ/g, 'ae')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function lookupNutritionEntry(name) {
+    const norm = stripAccents(name);
+    if (!norm) return null;
+    let best = null;
+    let bestLen = 0;
+    for (let i = 0; i < NUTRITION_DB.length; i++) {
+      const entry = NUTRITION_DB[i];
+      for (let j = 0; j < entry.keys.length; j++) {
+        const key = entry.keys[j];
+        if (norm === key) return entry;
+        if (norm.includes(key) && key.length > bestLen) {
+          best = entry;
+          bestLen = key.length;
+        }
+      }
+    }
+    return best;
+  }
+
+  function ingredientToGrams(ing, entry) {
+    const qty = Number(ing.quantity) || 0;
+    if (qty <= 0) return 0;
+    const unit = ing.unit || 'g';
+    if (unit === 'g' || unit === 'ml') return qty;
+    if (unit === 'kg' || unit === 'L') return qty * 1000;
+    if (unit === 'c. à soupe') return qty * (entry?.cs ?? 15);
+    if (unit === 'c. à café') return qty * (entry?.cc ?? 5);
+    if (unit === 'pincée') return qty * 1;
+    if (unit === 'tranche(s)') return qty * (entry?.tranche ?? 30);
+    if (unit === 'boîte(s)') return qty * (entry?.boite ?? 250);
+    if (unit === 'pièce(s)') return qty * (entry?.piece ?? 100);
+    return qty;
+  }
+
+  function computeIngredientNutrition(ing) {
+    const entry = lookupNutritionEntry(ing?.name);
+    if (!entry) return { matched: false, kcal: 0, prot: 0 };
+    const grams = ingredientToGrams(ing, entry);
+    return {
+      matched: true,
+      kcal: (grams / 100) * entry.kcal,
+      prot: (grams / 100) * entry.prot
+    };
+  }
+
+  function computeRecipeNutrition(recipe) {
+    const servings = Math.max(1, Number(recipe?.servings) || 2);
+    let totalKcal = 0;
+    let totalProt = 0;
+    const unmatched = [];
+    (recipe?.ingredients || []).forEach((ing) => {
+      if (!ing || !String(ing.name || '').trim()) return;
+      const res = computeIngredientNutrition(ing);
+      if (res.matched) {
+        totalKcal += res.kcal;
+        totalProt += res.prot;
+      } else {
+        unmatched.push(ing.name.trim());
+      }
+    });
+    return {
+      kcalPerPerson: Math.round(totalKcal / servings),
+      protPerPerson: Math.round(totalProt / servings),
+      totalKcal: Math.round(totalKcal),
+      totalProt: Math.round(totalProt),
+      unmatched
+    };
+  }
+
+  function renderRecipeThumb(recipe, sizeClass = 'recipe-thumb') {
+    if (recipe.image) {
+      return `<img class="${sizeClass}" src="${esc(recipe.image)}" alt="${esc(recipe.name)}" loading="lazy" />`;
+    }
+    const vis = CATEGORY_VISUALS[recipe.category] || CATEGORY_VISUALS['Autre'];
+    const fontSize = sizeClass === 'picker-thumb' ? '1.35rem' : '1.9rem';
+    return `<div class="${sizeClass === 'picker-thumb' ? 'picker-thumb' : 'recipe-thumb-placeholder'}" style="background:${vis.bg};color:${vis.color};display:flex;align-items:center;justify-content:center;font-size:${fontSize};" aria-hidden="true">${vis.emoji}</div>`;
+  }
+
   // Crisp Lucide-style inline SVGs
   const ICONS = {
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
@@ -522,7 +718,23 @@
     const q = ui.recipeSearch.trim().toLowerCase();
     const filtered = state.recipes.filter((r) => {
       if (ui.recipeFilter === 'fast' && (Number(r.prepTime) || 999) > 20) return false;
-      if (ui.recipeFilter !== 'all' && ui.recipeFilter !== 'fast' && r.category !== ui.recipeFilter) return false;
+      if (ui.recipeFilter === 'high-prot') {
+        const nut = computeRecipeNutrition(r);
+        if (nut.protPerPerson < 35) return false;
+      }
+      if (ui.recipeFilter === 'light') {
+        const nut = computeRecipeNutrition(r);
+        if (nut.kcalPerPerson === 0 || nut.kcalPerPerson > 500) return false;
+      }
+      if (
+        ui.recipeFilter !== 'all' &&
+        ui.recipeFilter !== 'fast' &&
+        ui.recipeFilter !== 'high-prot' &&
+        ui.recipeFilter !== 'light' &&
+        r.category !== ui.recipeFilter
+      ) {
+        return false;
+      }
       if (!q) return true;
       const inName = r.name.toLowerCase().includes(q);
       const inNotes = (r.notes || '').toLowerCase().includes(q);
@@ -532,6 +744,8 @@
 
     const filterChips = [
       { id: 'all', label: 'Toutes' },
+      { id: 'high-prot', label: '💪 Protéiné (≥ 35g)' },
+      { id: 'light', label: '🥗 Léger (≤ 500 kcal)' },
       { id: 'fast', label: '⚡ Rapide (≤ 20 min)' },
       ...CATEGORIES.map((c) => ({ id: c, label: c }))
     ];
@@ -578,16 +792,18 @@
       html += `<div class="recipe-grid">`;
       filtered.forEach((r) => {
         const ingPreview = (r.ingredients || []).map((i) => i.name).join(', ');
+        const nut = computeRecipeNutrition(r);
         html += `
           <article class="card recipe-card" data-recipe-id="${esc(r.id)}">
             <div class="recipe-card-top" data-action="view-recipe" data-id="${esc(r.id)}" style="cursor:pointer;">
+              ${renderRecipeThumb(r, 'recipe-thumb')}
               <div style="min-width:0;flex:1;">
                 <h2 class="recipe-title">${esc(r.name)}</h2>
                 <div class="recipe-meta">
                   <span class="pill pill-green">${esc(r.category || 'Autre')}</span>
+                  ${nut.kcalPerPerson > 0 ? `<span class="pill pill-kcal">🔥 ${nut.kcalPerPerson} kcal</span>` : ''}
+                  ${nut.protPerPerson > 0 ? `<span class="pill pill-prot">💪 ${nut.protPerPerson} g prot</span>` : ''}
                   ${r.prepTime ? `<span class="pill">${ICONS.clock.replace('width="24"', '').replace('<svg', '<svg style="width:12px;height:12px;"')} ${esc(r.prepTime)} min</span>` : ''}
-                  <span class="pill">${esc(r.servings || 2)} pers.</span>
-                  <span class="pill">${(r.ingredients || []).length} ingr.</span>
                 </div>
               </div>
             </div>
@@ -679,10 +895,25 @@
 
     DAYS.forEach((day) => {
       const dayData = state.plan[day.key] || { midi: null, soir: null };
+      const midiRec = dayData.midi ? getRecipeById(dayData.midi.recipeId) : null;
+      const soirRec = dayData.soir ? getRecipeById(dayData.soir.recipeId) : null;
+      let dayKcal = 0;
+      let dayProt = 0;
+      if (midiRec) {
+        const n = computeRecipeNutrition(midiRec);
+        dayKcal += n.kcalPerPerson;
+        dayProt += n.protPerPerson;
+      }
+      if (soirRec) {
+        const n = computeRecipeNutrition(soirRec);
+        dayKcal += n.kcalPerPerson;
+        dayProt += n.protPerPerson;
+      }
       html += `
         <section class="card day-card">
           <div class="day-header">
             <h2 class="day-name">${esc(day.label)}</h2>
+            ${dayKcal > 0 ? `<span class="day-macros">🔥 ${dayKcal} kcal • 💪 ${dayProt} g</span>` : ''}
           </div>
           <div class="day-slots">
             ${renderMealSlot(day.key, 'midi', 'Midi', dayData.midi)}
@@ -715,6 +946,7 @@
 
     const mult = Number(slotData.multiplier) || 1;
     const totalPers = roundQty((Number(recipe.servings) || 2) * mult);
+    const nut = computeRecipeNutrition(recipe);
 
     return `
       <div class="meal-slot">
@@ -723,7 +955,7 @@
           <div class="slot-filled-top">
             <button type="button" class="slot-recipe-btn" data-action="open-picker" data-day="${dayKey}" data-slot="${slotName}" title="Changer de recette">
               <span class="slot-recipe-name">${esc(recipe.name)}</span>
-              <span class="slot-recipe-sub">${esc(recipe.category || 'Recette')}${recipe.prepTime ? ` • ${esc(recipe.prepTime)} min` : ''}</span>
+              <span class="slot-recipe-sub">${nut.kcalPerPerson > 0 ? `🔥 ${nut.kcalPerPerson} kcal • 💪 ${nut.protPerPerson}g` : esc(recipe.category || 'Recette')}${recipe.prepTime ? ` • ${esc(recipe.prepTime)} min` : ''}</span>
             </button>
             <button type="button" class="slot-remove-btn" title="Retirer ce repas" aria-label="Retirer ce repas" data-action="remove-slot" data-day="${dayKey}" data-slot="${slotName}">
               ${ICONS.x.replace('<svg', '<svg style="width:16px;height:16px;"')}
@@ -1038,6 +1270,7 @@
   function openRecipeDetailModal(recipeId) {
     const r = getRecipeById(recipeId);
     if (!r) return;
+    const nut = computeRecipeNutrition(r);
 
     openModal(`
       <div class="modal-header">
@@ -1045,20 +1278,39 @@
         <button type="button" class="modal-close" data-close-modal aria-label="Fermer">${ICONS.x}</button>
       </div>
       <div class="modal-body">
-        <div class="recipe-meta" style="margin-top:0;margin-bottom:14px;">
+        ${r.image ? `<img class="detail-hero-img" src="${esc(r.image)}" alt="${esc(r.name)}" />` : ''}
+
+        <div class="recipe-meta" style="margin-top:0;margin-bottom:12px;">
           <span class="pill pill-green">${esc(r.category || 'Autre')}</span>
           ${r.prepTime ? `<span class="pill">${esc(r.prepTime)} min</span>` : ''}
           <span class="pill">Pour ${esc(r.servings || 2)} personnes</span>
         </div>
 
+        <div class="nutrition-banner">
+          <div class="nutrition-stat is-kcal">
+            <span class="nutrition-stat-val">🔥 ${nut.kcalPerPerson} kcal</span>
+            <span class="nutrition-stat-lbl">par personne (estimé)</span>
+          </div>
+          <div class="nutrition-stat is-prot">
+            <span class="nutrition-stat-val">💪 ${nut.protPerPerson} g prot.</span>
+            <span class="nutrition-stat-lbl">par personne (estimé)</span>
+          </div>
+        </div>
+
         <h4 style="margin:0 0 8px;font-size:0.88rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.04em;">Ingrédients</h4>
         <ul class="detail-ingredients">
-          ${(r.ingredients || []).map((ing) => `
+          ${(r.ingredients || []).map((ing) => {
+            const ingNut = computeIngredientNutrition(ing);
+            const subNut = ingNut.matched && (Math.round(ingNut.kcal) > 0 || Math.round(ingNut.prot) > 0)
+              ? `${Math.round(ingNut.kcal)} kcal • ${Math.round(ingNut.prot)}g prot`
+              : ing.aisle;
+            return `
             <li>
-              <span><strong>${esc(ing.name)}</strong> <span style="font-size:0.75rem;color:var(--text-muted);">(${esc(ing.aisle)})</span></span>
+              <span><strong>${esc(ing.name)}</strong> <span style="font-size:0.75rem;color:var(--text-muted);">(${esc(subNut)})</span></span>
               <span class="pill pill-green">${formatQty(ing.quantity)} ${esc(ing.unit)}</span>
             </li>
-          `).join('')}
+          `;
+          }).join('')}
         </ul>
 
         ${r.notes ? `
@@ -1196,6 +1448,17 @@
             </div>
           </div>
 
+          <div class="nutrition-live-box" id="rf-live-nutrition">
+            <div class="nutrition-live-row">
+              <span style="font-size:0.8rem;font-weight:750;color:var(--text-secondary);">Valeurs estimées / pers.</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="pill pill-kcal" id="rf-live-kcal">🔥 0 kcal</span>
+                <span class="pill pill-prot" id="rf-live-prot">💪 0 g prot</span>
+              </div>
+            </div>
+            <div class="nutrition-live-hint hidden" id="rf-live-hint"></div>
+          </div>
+
           <div class="form-group">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <label id="rf-ing-label" class="form-label" style="margin:0;">Ingrédients (pour ${esc(draft.servings || 2)} pers.)</label>
@@ -1226,13 +1489,45 @@
     const formEl = document.getElementById('recipe-form');
     const servingsInput = document.getElementById('rf-servings');
     const ingLabel = document.getElementById('rf-ing-label');
+    const liveKcalEl = document.getElementById('rf-live-kcal');
+    const liveProtEl = document.getElementById('rf-live-prot');
+    const liveHintEl = document.getElementById('rf-live-hint');
+
+    function updateLiveNutritionPreview() {
+      const servingsVal = parseInt(servingsInput.value, 10);
+      const servings = !Number.isNaN(servingsVal) && servingsVal > 0 ? servingsVal : 2;
+      const previewIngredients = [];
+      listEl.querySelectorAll('.ingredient-row-card').forEach((row) => {
+        const ingName = row.querySelector('.ing-name').value.trim();
+        const ingQty = parseFloat(row.querySelector('.ing-qty').value);
+        const ingUnit = row.querySelector('.ing-unit').value;
+        if (ingName && !Number.isNaN(ingQty) && ingQty > 0) {
+          previewIngredients.push({ name: ingName, quantity: ingQty, unit: ingUnit });
+        }
+      });
+      const nut = computeRecipeNutrition({ servings, ingredients: previewIngredients });
+      if (liveKcalEl) liveKcalEl.textContent = `🔥 ${nut.kcalPerPerson} kcal`;
+      if (liveProtEl) liveProtEl.textContent = `💪 ${nut.protPerPerson} g prot`;
+      if (liveHintEl) {
+        if (nut.unmatched.length > 0) {
+          liveHintEl.textContent = `Non reconnu dans la table : ${nut.unmatched.slice(0, 3).join(', ')}`;
+          liveHintEl.classList.remove('hidden');
+        } else {
+          liveHintEl.classList.add('hidden');
+        }
+      }
+    }
 
     if (servingsInput && ingLabel) {
       servingsInput.addEventListener('input', () => {
         const val = parseInt(servingsInput.value, 10);
         ingLabel.textContent = `Ingrédients (pour ${!Number.isNaN(val) && val > 0 ? val : 2} pers.)`;
+        updateLiveNutritionPreview();
       });
     }
+
+    listEl.addEventListener('input', updateLiveNutritionPreview);
+    listEl.addEventListener('change', updateLiveNutritionPreview);
 
     function attachRemoveHandlers() {
       listEl.querySelectorAll('.btn-remove-ing').forEach((btn) => {
@@ -1243,11 +1538,13 @@
             return;
           }
           btn.closest('.ingredient-row-card').remove();
+          updateLiveNutritionPreview();
         };
       });
     }
 
     attachRemoveHandlers();
+    updateLiveNutritionPreview();
 
     addBtn.addEventListener('click', () => {
       const idx = listEl.children.length;
@@ -1308,7 +1605,8 @@
         prepTime,
         servings,
         notes,
-        ingredients
+        ingredients,
+        ...(draft.image ? { image: draft.image } : {})
       };
 
       if (editing) {
@@ -1364,17 +1662,23 @@
         return;
       }
 
-      listContainer.innerHTML = matches.map((r) => `
+      listContainer.innerHTML = matches.map((r) => {
+        const nut = computeRecipeNutrition(r);
+        return `
         <button type="button" class="picker-item" data-pick-recipe-id="${esc(r.id)}">
-          <div style="min-width:0;">
-            <div style="font-weight:750;font-size:0.94rem;">${esc(r.name)}</div>
-            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">
-              ${esc(r.category || 'Recette')}${r.prepTime ? ` • ${esc(r.prepTime)} min` : ''} • ${esc(r.servings || 2)} pers.
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+            ${renderRecipeThumb(r, 'picker-thumb')}
+            <div style="min-width:0;">
+              <div style="font-weight:750;font-size:0.92rem;">${esc(r.name)}</div>
+              <div style="font-size:0.76rem;color:var(--text-muted);margin-top:2px;">
+                ${nut.kcalPerPerson > 0 ? `🔥 ${nut.kcalPerPerson} kcal • 💪 ${nut.protPerPerson}g` : esc(r.category || 'Recette')}${r.prepTime ? ` • ${esc(r.prepTime)} min` : ''}
+              </div>
             </div>
           </div>
           <span class="pill pill-green">Choisir</span>
         </button>
-      `).join('');
+      `;
+      }).join('');
 
       listContainer.querySelectorAll('[data-pick-recipe-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
