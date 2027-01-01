@@ -111,9 +111,11 @@
     { keys: ['emmental', 'gruyere', 'comte', 'fromage rape'], kcal: 380, prot: 28, cs: 10 },
     { keys: ['cheddar'], kcal: 400, prot: 25, tranche: 20 },
     { keys: ['feta'], kcal: 265, prot: 14 },
+    { keys: ['mascarpone'], kcal: 415, prot: 4.5, cs: 15 },
+    { keys: ['saint moret', 'st moret', 'fromage a tartiner'], kcal: 205, prot: 5.5, cs: 15 },
     { keys: ['beurre allege', 'beurre'], kcal: 720, prot: 0.7, cs: 12, cc: 5 },
     // Feculents, Pains & Legumineuses (poids crus sauf frais/pains)
-    { keys: ['pates completes', 'spaghetti complets', 'penne completes', 'coquillettes', 'spaghetti', 'tagliatelles', 'penne', 'fusilli', 'pates'], kcal: 350, prot: 12.5 },
+    { keys: ['pates completes', 'spaghetti complets', 'penne completes', 'coquillettes', 'spaghetti', 'tagliatelles', 'penne', 'fusilli', 'cannellonis', 'cannelloni', 'pates'], kcal: 350, prot: 12.5, piece: 15 },
     { keys: ['spaetzle', 'spatzle', 'spaetzele'], kcal: 210, prot: 8 },
     { keys: ['ravioles du dauphine', 'ravioles', 'raviole'], kcal: 245, prot: 9.5 },
     { keys: ['riz basmati', 'riz complet', 'riz a sushi', 'riz vinaigre', 'riz'], kcal: 350, prot: 7.5 },
@@ -126,6 +128,7 @@
     { keys: ['pain de mie complet', 'pain complet', 'pain de campagne', 'pain'], kcal: 250, prot: 9, tranche: 35, piece: 35 },
     { keys: ['pate a pizza fine', 'pate a pizza'], kcal: 265, prot: 8, piece: 230 },
     { keys: ['farine', 'maizena', 'fecule'], kcal: 355, prot: 10, cs: 12, cc: 4 },
+    { keys: ['flocons d\'avoine', 'avoine'], kcal: 375, prot: 13.5, cs: 10 },
     { keys: ['chapelure'], kcal: 370, prot: 12, cs: 10, cc: 4 },
     { keys: ['lentilles corail', 'lentilles vertes', 'lentilles'], kcal: 335, prot: 24 },
     { keys: ['haricots rouges'], kcal: 115, prot: 8, boite: 250 },
@@ -136,6 +139,7 @@
     { keys: ['chou rouge', 'chou blanc', 'chou-fleur', 'chou'], kcal: 31, prot: 1.4, piece: 800 },
     { keys: ['ratatouille'], kcal: 45, prot: 1.4, boite: 400 },
     { keys: ['courgettes', 'courgette'], kcal: 17, prot: 1.2, piece: 200 },
+    { keys: ['courge butternut', 'butternut', 'potimarron'], kcal: 45, prot: 1, piece: 800 },
     { keys: ['aubergines', 'aubergine'], kcal: 25, prot: 1, piece: 250 },
     { keys: ['poivrons', 'poivron'], kcal: 26, prot: 0.9, piece: 150 },
     { keys: ['carottes', 'carotte'], kcal: 40, prot: 0.8, piece: 80 },
@@ -164,11 +168,13 @@
     { keys: ['sauce soja'], kcal: 60, prot: 8, cs: 15, cc: 5 },
     { keys: ['moutarde'], kcal: 150, prot: 7, cs: 15, cc: 5 },
     { keys: ['miel'], kcal: 304, prot: 0.3, cs: 20, cc: 7 },
+    { keys: ['sucre en poudre', 'sucre'], kcal: 400, prot: 0, cs: 12, cc: 4 },
     { keys: ['vinaigre balsamique', 'vinaigre de riz', 'vinaigre'], kcal: 88, prot: 0.5, cs: 15, cc: 5 },
     { keys: ['graines de sesame', 'sesame'], kcal: 570, prot: 18, cs: 10, cc: 4 },
     { keys: ['cornichon', 'cornichons'], kcal: 16, prot: 0.6, piece: 12 },
-    { keys: ['bouillon de legumes', 'bouillon', 'cube de bouillon', 'vin blanc'], kcal: 5, prot: 0.2, piece: 10, cs: 15 },
-    { keys: ['curry', 'paprika', 'cumin', 'curcuma', 'piment', 'epices', 'herbes', 'persil', 'basilic', 'ciboulette', 'coriandre', 'thym', 'romarin', 'origan', 'menthe', 'aneth', 'sel', 'poivre', 'muscade', 'cannelle'], kcal: 0, prot: 0, cc: 2, cs: 5, piece: 5 }
+    { keys: ['vin rouge', 'cotes du rhone', 'vin blanc'], kcal: 35, prot: 0.1, cs: 15 },
+    { keys: ['bouillon de legumes', 'bouillon', 'cube de bouillon'], kcal: 5, prot: 0.2, piece: 10, cs: 15 },
+    { keys: ['curry', 'paprika', 'cumin', 'curcuma', 'piment', 'epices', 'herbes', 'bouquet garni', 'laurier', 'persil', 'basilic', 'ciboulette', 'coriandre', 'thym', 'romarin', 'origan', 'menthe', 'aneth', 'sel', 'poivre', 'muscade', 'cannelle'], kcal: 0, prot: 0, cc: 2, cs: 5, piece: 5 }
   ];
 
   function stripAccents(str) {
